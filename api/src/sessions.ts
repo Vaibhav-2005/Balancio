@@ -9,7 +9,7 @@ export const newToken = () => randomBytes(32).toString('base64url');
 export async function createSession(pool: Pool, userId: string) {
   const token = newToken();
   await pool.query(`INSERT INTO sessions (user_id, token_hash, expires_at)
-    VALUES ($1, $2, now() + interval '30 days')`, [userId, hashToken(token)]);
+    VALUES ($1, $2, now() + $3::int * interval '1 day')`, [userId, hashToken(token), SESSION_DAYS]);
   return token;
 }
 

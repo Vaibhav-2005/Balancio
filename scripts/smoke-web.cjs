@@ -13,6 +13,10 @@ const viewerEmail = `web-viewer-${tag}@example.com`;
 const password = 'test-password-123';
 const pool = new Pool({ connectionString: process.env.DATABASE_URL_UNPOOLED || process.env.DATABASE_URL });
 let browser;
+async function expectBalanceColor(page, expected) {
+  const actual = await page.locator('.balance-card strong').evaluate(element => getComputedStyle(element).color);
+  if (actual !== expected) throw new Error(`Balance color ${actual} did not match ${expected}`);
+}
 
 async function register(page, email) {
   await page.goto(base, { waitUntil: 'domcontentloaded', timeout: 15000 });
@@ -78,6 +82,7 @@ async function main() {
     await owner.getByLabel('Remark').fill('Web smoke credit');
     await owner.getByRole('button', { name: 'Add transaction' }).click();
     await owner.locator('.balance-card strong.positive').getByText('₹125.00').waitFor();
+    await expectBalanceColor(owner, 'rgb(102, 220, 165)');
     const creditRemark = owner.locator('.tx-note').filter({ hasText: 'Web smoke credit' });
     await creditRemark.waitFor({ state: 'visible' });
     if (await creditRemark.evaluate(element => element.getBoundingClientRect().width) < 100) throw new Error('Transaction remark has no usable width');
@@ -87,6 +92,7 @@ async function main() {
     await owner.getByLabel('Remark').fill('Web smoke debt');
     await owner.getByRole('button', { name: 'Add transaction' }).click();
     await owner.locator('.balance-card strong.nonpositive').getByText('-₹75.00').waitFor();
+    await expectBalanceColor(owner, 'rgb(255, 126, 138)');
     console.log('web signed transactions and red debt balance: passed');
 
     const debt = owner.locator('.tx-row').filter({ hasText: 'Web smoke debt' });
@@ -99,6 +105,7 @@ async function main() {
     await editedDebt.waitFor();
     await editedDebt.locator('.tx-date').getByText('03 Dec').waitFor();
     await owner.locator('.balance-card strong.nonpositive').getByText('₹0.00').waitFor();
+    await expectBalanceColor(owner, 'rgb(255, 126, 138)');
     await owner.locator('.tx-row').filter({ hasText: 'Web debt edited' }).getByRole('button', { name: 'Delete' }).click();
     await owner.locator('.balance-card strong.positive').getByText('₹125.00').waitFor();
     console.log('transaction edit/delete, date, remark, and red zero balance: passed');

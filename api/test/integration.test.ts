@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import type { AttachmentStorage } from '../src/storage';
 import { drainAttachmentDeletions } from '../src/attachment-cleanup';
 import type { ResetMailer } from '../src/mailer';
+import { hashToken } from '../src/sessions';
 
 const url = process.env.TEST_DATABASE_URL;
 describe.skipIf(!url)('API against PostgreSQL', () => {
@@ -41,7 +42,12 @@ describe.skipIf(!url)('API against PostgreSQL', () => {
     expect(loggedIn.status).toBe(200);
     expect(loggedIn.body.token).toBeUndefined();
     expect(loggedIn.headers['set-cookie'][0]).toContain('HttpOnly');
+    const maxAgeSeconds = Number(loggedIn.headers['set-cookie'][0].match(/Max-Age=(\d+)/)?.[1]);
+    expect(maxAgeSeconds).toBeGreaterThanOrEqual(7 * 24 * 60 * 60);
     const cookie = loggedIn.headers['set-cookie'][0].split(';')[0];
+    const token = cookie.split('=')[1];
+    const lifetime = await pool.query('SELECT EXTRACT(EPOCH FROM (expires_at - created_at)) AS seconds FROM sessions WHERE token_hash = $1', [hashToken(token)]);
+    expect(Number(lifetime.rows[0].seconds)).toBeGreaterThanOrEqual(7 * 24 * 60 * 60);
     expect((await request(app).get('/auth/me').set('Cookie', cookie)).status).toBe(200);
     expect((await request(app).post('/ledgers').set('Cookie', cookie).set('Origin', 'https://wrong.example').send({ name: 'Denied', currency: 'INR' })).status).toBe(403);
     expect((await request(app).post('/auth/logout').set('Cookie', cookie).set('Origin', 'http://localhost:5173')).status).toBe(204);

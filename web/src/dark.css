@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  color: #e8f2f2;
+  background: #0b1219;
+}
+body { background: #0b1219; }
+.topbar, .sidebar { background: #101b24; border-color: #263844; }
+.brand, .intro h1, .auth-card h2, .content-heading h1, .section-heading h2, .welcome h1, .dialog-heading h2 { color: #edf5f4; }
+.logo, .primary { background: #13877e; color: #f5fffd; }
+.primary:hover { background: #20a094; }
+.account, .intro>p:not(.eyebrow), .auth-card p, .sample span, .sample small,
+.sidebar-title, .sidebar-empty, .ledger-name small, .subtle, .balance-card span,
+.balance-card small, .section-heading>span, .tx-date small, .tx-note small,
+.empty, .sharing>p, .attachment-item small, .welcome p { color: #9baeb7; }
+.eyebrow, .text-button, .actions button, .tx-actions button, .viewer button,
+.attachment-toggle, .attachment-item button, .attachment-upload, .new-ledger,
+.load-more { color: #6fd8c8; }
+.card, .sample, .balance-card, .ledger-dialog { background: #16232e; border-color: #2a3d49; box-shadow: 0 10px 30px #02080d30; }
+input, select { background: #0f1a23; color: #e8f2f2; border-color: #344956; }
+input::placeholder { color: #77919d; }
+input:focus, select:focus { border-color: #55cbbb; box-shadow: 0 0 0 3px #55cbbb24; }
+.auth-card label, .transaction-form label, .ledger-dialog label { color: #bdd1d5; }
+.sidebar-title button, .ledger-icon, .balance-mark, .dialog-close { background: #20373c; color: #72d6ca; }
+.ledger-link { color: #e8f2f2; }
+.ledger-link.active { background: #1d383b; }
+.new-ledger, .load-more { background: #152730; border-color: #3a6268; }
+.balance-card { background: linear-gradient(135deg, #1a3035, #15232e 68%); }
+.tx-row { border-color: #2a3b45; }
+.tx-date { background: #20313a; }
+.sharing form button { background: #22413f; color: #82e3d3; }
+.viewer { border-color: #2a3b45; }
+.attachment-item button:last-child, .attachment-error { color: #ff8491; }
+.attachment-upload { border-color: #416b69; }
+.dialog-backdrop { background: #02090dcc; }
+.positive { color: #66dca5 !important; }
+.nonpositive { color: #ff7e8a !important; }
+.toast { background: #244d50; color: #f2fffc; }
+.toast.error { background: #78303a; }

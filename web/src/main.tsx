@@ -4,6 +4,7 @@ import { balanceTone, formatMoney, type Ledger, type Transaction } from '@balanc
 import { api, setApiStatusListener, setApiUnauthorizedListener, wakeServer } from './api';
 import { AttachmentPanel } from './AttachmentPanel';
 import './style.css';
+import './dark.css';
 
 const today = () => {
   const date = new Date();

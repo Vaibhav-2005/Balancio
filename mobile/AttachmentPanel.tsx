@@ -3,6 +3,14 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import * as DocumentPicker from 'expo-document-picker';
 import { ACCEPTED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, type Attachment } from '@balancio/shared';
 import { request } from './src/api';
+import { colors } from './src/theme';
+
+const mimeByExtension: Record<string, string> = {
+  jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', gif: 'image/gif', webp: 'image/webp',
+  pdf: 'application/pdf', txt: 'text/plain', csv: 'text/csv',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+};
 
 export function AttachmentPanel({ token, ledgerId, transactionId, canWrite }: { token: string; ledgerId: string; transactionId: string; canWrite: boolean }) {
   const [expanded, setExpanded] = useState(false);
@@ -17,8 +25,12 @@ export function AttachmentPanel({ token, ledgerId, transactionId, canWrite }: { 
     if (picked.canceled) return;
     const asset = picked.assets[0];
     if (asset.size && asset.size > MAX_ATTACHMENT_BYTES) throw new Error('File exceeds 10 MB limit');
+    const extension = asset.name.split('.').pop()?.toLowerCase() || '';
+    const contentType = asset.mimeType && ACCEPTED_ATTACHMENT_TYPES.includes(asset.mimeType as typeof ACCEPTED_ATTACHMENT_TYPES[number])
+      ? asset.mimeType : mimeByExtension[extension];
+    if (!contentType) throw new Error('Unsupported file type');
     const form = new FormData();
-    form.append('file', { uri: asset.uri, name: asset.name, type: asset.mimeType || 'application/octet-stream' } as any);
+    form.append('file', { uri: asset.uri, name: asset.name, type: contentType } as any);
     await request<Attachment>(path, token, 'POST', form);
     await reload();
   });
@@ -37,4 +49,12 @@ export function AttachmentPanel({ token, ledgerId, transactionId, canWrite }: { 
     </View>}</View>;
 }
 
-const s = StyleSheet.create({ panel: { width: '100%', paddingTop: 7 }, list: { paddingTop: 8, gap: 11 }, item: { flexDirection: 'row', alignItems: 'center', gap: 8 }, name: { flex: 1 }, link: { color: '#087a79', fontSize: 12, fontWeight: '700' }, delete: { color: '#b43d43', fontSize: 12, fontWeight: '700' }, empty: { color: '#80959a', fontSize: 12 } });
+const s = StyleSheet.create({
+  panel: { width: '100%', paddingTop: 7 },
+  list: { paddingTop: 8, gap: 11 },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 8 },
+  name: { flex: 1 },
+  link: { color: colors.teal, fontSize: 12, fontWeight: '700' },
+  delete: { color: colors.red, fontSize: 12, fontWeight: '700' },
+  empty: { color: colors.muted, fontSize: 12 }
+});

@@ -1,6 +1,6 @@
 # Balancio
 
-Balancio is a web and Expo mobile ledger app backed by a Node.js API and PostgreSQL. Positive balances are money you have and appear green. Zero and negative balances appear red; negative means money you owe. Amounts are stored as signed integer minor units (paise for INR), so balance calculations do not use floating point.
+Balancio is a web and Expo mobile ledger app backed by a Node.js API and PostgreSQL. Both apps use a dark theme. Positive balances are money you have and appear green. Zero and negative balances appear red; negative means money you owe. Amounts are stored as signed integer minor units (paise for INR), so balance calculations do not use floating point.
 
 ## Implementation order
 
@@ -44,7 +44,7 @@ npm run dev:api
 
 The API reads the root Neon env file automatically, then falls back to `api/.env` for local Docker PostgreSQL and mail settings. Do not commit either env file. Web and mobile still call the API and do not receive database or storage credentials. The existing `pg` pool is appropriate for this long-running Node API and uses Neon's pooled URL.
 
-Web sign-in uses a 30-day opaque session in an HTTP-only, SameSite cookie. The server stores only its hash; logout revokes it. Unsafe cookie-authenticated requests require the configured `WEB_ORIGIN`. Mobile still sends a bearer session token from SecureStore. Password reset links expire in 30 minutes, can be used once, and revoke all sessions for that account.
+Web sign-in uses a 30-day opaque session in an HTTP-only, SameSite cookie. Mobile sends the same 30-day opaque session token as a bearer credential from SecureStore. These are revocable database sessions rather than JWTs; the server stores only each token's hash. Logout revokes a session. Unsafe cookie-authenticated requests require the configured `WEB_ORIGIN`. Password reset links expire in 30 minutes, can be used once, and revoke all sessions for that account.
 
 Attachments require the Neon storage variables above in the API process. Browser and Expo clients upload through the authenticated API; only the API holds S3 credentials. Owners may add or delete files. Owners and read-only viewers may list files and request a signed URL valid for 60 seconds. Supported types are JPEG, PNG, GIF, WebP, PDF, TXT, CSV, DOCX, and XLSX, up to 10 MiB each. The API checks file extension, MIME type, and a basic content signature before upload. For local Docker development without storage variables, the ledger API still runs, but attachment uploads return 503.
 
@@ -73,7 +73,7 @@ Phone checklist:
 2. Create two ledgers and rename one. Add positive and negative transactions with different dates and remarks, then edit and delete transactions. Verify balances update: positive green, zero and negative red.
 3. Add more than 30 transactions and tap **Load more**. Upload an image and a PDF, open each, then delete one.
 4. Register a second account and share a ledger with that email. Sign in as the viewer: transactions and attachments should open, while ledger editing, transaction writes, and attachment changes should be absent. API tests cover direct viewer write attempts returning 403.
-5. Stop and restart the API, then refresh in the app. Confirm the waking message appears and data loads once `/health` responds.
+5. Stop and restart the API, then refresh in the app. Confirm the waking message appears and data loads once `/health` responds. If startup exhausts its retries, tap **Retry saved session** after the API is back; you should not need to re-enter your password.
 
 The apps call `/health` with exponential retry when the API is waking. Once healthy, normal mutations are sent only once to avoid duplicate transactions. Transaction lists request 30 rows at a time and use an opaque cursor for more.
 

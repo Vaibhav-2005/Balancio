@@ -1,1 +1,1 @@
-{ "expo": { "name": "Balancio", "slug": "balancio", "scheme": "balancio", "version": "0.1.0", "orientation": "portrait", "userInterfaceStyle": "light", "ios": { "supportsTablet": true }, "android": { "package": "com.balancio.app" } } }
+{ "expo": { "name": "Balancio", "slug": "balancio", "scheme": "balancio", "version": "0.1.0", "orientation": "portrait", "userInterfaceStyle": "dark", "ios": { "supportsTablet": true }, "android": { "package": "com.balancio.app" } } }
