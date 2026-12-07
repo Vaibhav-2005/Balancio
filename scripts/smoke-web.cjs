@@ -49,14 +49,27 @@ async function main() {
   const viewerContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   const viewer = await viewerContext.newPage();
-  owner.on('dialog', dialog => dialog.accept(dialog.type() === 'prompt' ? 'Web smoke ledger' : undefined));
+  owner.on('dialog', dialog => dialog.accept());
   try {
     await register(owner, ownerEmail);
     await owner.getByRole('button', { name: 'Create your first ledger' }).click();
+    await owner.getByRole('dialog').getByLabel('Ledger name').fill('Initial ledger');
+    await owner.getByRole('dialog').getByRole('button', { name: 'Create ledger' }).click();
+    await owner.getByRole('heading', { name: 'Initial ledger' }).waitFor();
+    await owner.getByRole('button', { name: 'Rename' }).click();
+    await owner.getByRole('dialog').getByLabel('Ledger name').fill('Web smoke ledger');
+    await owner.getByRole('dialog').getByRole('button', { name: 'Save name' }).click();
     await owner.getByRole('heading', { name: 'Web smoke ledger' }).waitFor();
-    console.log('web registration and ledger creation: passed');
+    console.log('web registration, ledger creation, and rename: passed');
+    let failLedgerRead = true;
+    await owner.route('http://localhost:4000/ledgers', route => {
+      if (failLedgerRead) { failLedgerRead = false; return route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"sleeping"}' }); }
+      return route.continue();
+    });
     await owner.reload();
     await owner.getByRole('heading', { name: 'Web smoke ledger' }).waitFor();
+    if (failLedgerRead) throw new Error('Sleeping-server retry was not exercised');
+    await owner.unroute('http://localhost:4000/ledgers');
     if (await owner.evaluate(() => localStorage.getItem('balancio_token'))) throw new Error('Web session token remained in localStorage');
     console.log('HTTP-only session restored after reload: passed');
 
@@ -65,6 +78,9 @@ async function main() {
     await owner.getByLabel('Remark').fill('Web smoke credit');
     await owner.getByRole('button', { name: 'Add transaction' }).click();
     await owner.locator('.balance-card strong.positive').getByText('₹125.00').waitFor();
+    const creditRemark = owner.locator('.tx-note').filter({ hasText: 'Web smoke credit' });
+    await creditRemark.waitFor({ state: 'visible' });
+    if (await creditRemark.evaluate(element => element.getBoundingClientRect().width) < 100) throw new Error('Transaction remark has no usable width');
     await owner.getByLabel('Amount').fill('200.00');
     await owner.getByLabel('Direction').selectOption('negative');
     await owner.getByLabel('Date').fill('2026-12-01');
@@ -153,7 +169,17 @@ async function main() {
     await owner.getByLabel('Password').fill('new-test-password-123');
     await owner.getByRole('button', { name: 'Sign in' }).click();
     await owner.getByText(ownerEmail, { exact: true }).waitFor();
-    console.log('logout, Mailpit password recovery, and new login: passed');
+    await owner.evaluate(token => { location.hash = `reset=${token}`; }, 'A'.repeat(43));
+    await owner.getByRole('heading', { name: 'Choose a new password' }).waitFor();
+    await owner.evaluate(() => { location.hash = ''; });
+    await owner.getByRole('heading', { name: 'Start with a ledger' }).waitFor();
+    await pool.query('UPDATE sessions SET revoked_at = now() WHERE user_id = (SELECT id FROM users WHERE email = $1)', [ownerEmail]);
+    await owner.getByRole('button', { name: 'Create your first ledger' }).click();
+    await owner.getByRole('dialog').getByLabel('Ledger name').fill('Should not be created');
+    await owner.getByRole('dialog').getByRole('button', { name: 'Create ledger' }).click();
+    await owner.getByRole('heading', { name: 'Welcome back' }).waitFor();
+    if (await owner.getByRole('dialog').count()) throw new Error('Ledger dialog remained open after session expiry');
+    console.log('logout, Mailpit recovery, new login, and revoked-session handling: passed');
   } finally {
     await browser.close();
     await pool.query('DELETE FROM users WHERE email IN ($1, $2)', [ownerEmail, viewerEmail]);
