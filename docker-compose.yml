@@ -2,8 +2,8 @@ services:
   mailpit:
     image: axllent/mailpit:latest
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
   postgres:
     image: postgres:16-alpine
     environment:
@@ -11,7 +11,7 @@ services:
       POSTGRES_PASSWORD: balancio
       POSTGRES_DB: balancio
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
 volumes:
