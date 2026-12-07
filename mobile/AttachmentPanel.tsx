@@ -2,15 +2,7 @@ import React, { useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { ACCEPTED_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES, type Attachment } from '@balancio/shared';
-
-const base = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:4000';
-async function request<T>(path: string, token: string, method = 'GET', body?: FormData): Promise<T> {
-  const response = await fetch(`${base}${path}`, { method, headers: { Authorization: `Bearer ${token}` }, body });
-  if (response.status === 204) return undefined as T;
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || 'Attachment request failed');
-  return result;
-}
+import { request } from './src/api';
 
 export function AttachmentPanel({ token, ledgerId, transactionId, canWrite }: { token: string; ledgerId: string; transactionId: string; canWrite: boolean }) {
   const [expanded, setExpanded] = useState(false);

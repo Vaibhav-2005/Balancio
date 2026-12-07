@@ -10,7 +10,8 @@ const pool = makePool();
 const storage = process.env.AWS_ENDPOINT_URL_S3 ? createAttachmentStorage() : undefined;
 const app = createApp(pool, process.env.WEB_ORIGIN, storage, createResetMailer());
 const port = Number(process.env.PORT || 4000);
-app.listen(port, () => console.log(`Balancio API listening on ${port}`));
+const host = process.env.API_HOST || '127.0.0.1';
+app.listen(port, host, () => console.log(`Balancio API listening on ${host}:${port}`));
 if (storage) {
   const sweep = () => drainAttachmentDeletions(pool, storage).catch(error => console.error('Attachment cleanup failed', error));
   void sweep();

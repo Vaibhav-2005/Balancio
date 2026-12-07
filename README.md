@@ -26,7 +26,7 @@ npm run migrate -w @balancio/api
 npm run dev:api
 ```
 
-In another terminal, run `npm run dev:web` and open http://localhost:5173. Use **localhost**, not 127.0.0.1, so the default web origin matches the API cookie and CORS settings. `npx neon@latest checkout development` pulls the development branch's database and storage env vars into the ignored root `.env.local`. The branch is already created; if the CLI asks you to sign in, run `npx neon@latest login` and retry.
+In another terminal, run `npm run dev:web` and open http://localhost:5173. Use **localhost**, not 127.0.0.1, so the default web origin matches the API cookie and CORS settings. The API and web dev server bind to localhost by default. `npx neon@latest checkout development` pulls the development branch's database and storage env vars into the ignored root `.env.local`. The branch is already created; if the CLI asks you to sign in, run `npx neon@latest login` and retry.
 
 Mailpit receives recovery emails at http://localhost:8025. The copied `api/.env` includes `SMTP_HOST=127.0.0.1`, `SMTP_PORT=1025`, `SMTP_FROM`, `WEB_ORIGIN`, and `WEB_URL`. For production email delivery, configure an external SMTP provider with `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, and, when required, `SMTP_USER` and `SMTP_PASSWORD`. Without SMTP configuration, password reset requests return 503. The API logs delivery failures; monitor that log in production.
 
@@ -50,7 +50,30 @@ Attachments require the Neon storage variables above in the API process. Browser
 
 Deleting an attachment, transaction, or ledger queues its object key in PostgreSQL. The API attempts object deletion immediately and retries queued keys every minute while it runs. This keeps cleanup recoverable when storage is temporarily unavailable.
 
-For mobile, copy `mobile/.env.example` to `mobile/.env`, set `EXPO_PUBLIC_API_URL` to the API address reachable from your device, then run `npm run dev:mobile`. A physical phone usually needs your computer's LAN IP. Android emulator can use `http://10.0.2.2:4000`. Keep the phone and computer on the same network.
+### Test on an Android phone
+
+Run the API against the **Neon development branch** as described above. For a physical phone, use a trusted home network or personal hotspot; disconnect the computer from a company or shared Wi-Fi first. Find the computer's address on that network with `hostname -I`, then:
+
+```sh
+cp mobile/.env.example mobile/.env
+# Edit mobile/.env: EXPO_PUBLIC_API_URL=http://<your-computer-LAN-IP>:4000
+API_HOST=0.0.0.0 npm run dev:api   # terminal 1, only on the trusted network
+cd mobile && npx expo start --lan  # terminal 2
+```
+
+Install the Expo Go version for this project's Expo SDK 53 from [expo.dev/go](https://expo.dev/go), then scan the QR code printed by Expo. Keep the Android phone and API computer on the same trusted network. First open `http://<your-computer-LAN-IP>:4000/health` in the phone browser; it should return an OK response. If Metro cannot be reached, run `npx expo start --tunnel` from `mobile/`. The tunnel connects Expo Go to Metro only: `EXPO_PUBLIC_API_URL` still needs a phone-reachable API address. If you run the API on a remote development computer, use its accessible HTTPS URL instead of a LAN IP. Android emulator can use `http://10.0.2.2:4000`. Ordinary `npm run dev:mobile` binds Metro to localhost for desktop-only use.
+
+Only `EXPO_PUBLIC_API_URL` belongs in `mobile/.env`; never put Neon database or object-storage credentials in a client env file. Mobile sessions are kept in Expo SecureStore and revoked by the API on sign-out.
+
+For local password recovery, start Mailpit with `docker compose up -d mailpit`, use **Forgot password?** in the app, and open http://localhost:8025 on the computer. Copy the full reset link from the message, then choose **I have a reset link** in the app and paste it. The reset email currently links to the web app, so this paste step is needed for Expo Go testing.
+
+Phone checklist:
+
+1. Register, sign out, sign in, close and reopen Expo Go, and confirm the session restores. Reset the password using the Mailpit link; old sessions should stop working.
+2. Create two ledgers and rename one. Add positive and negative transactions with different dates and remarks, then edit and delete transactions. Verify balances update: positive green, zero and negative red.
+3. Add more than 30 transactions and tap **Load more**. Upload an image and a PDF, open each, then delete one.
+4. Register a second account and share a ledger with that email. Sign in as the viewer: transactions and attachments should open, while ledger editing, transaction writes, and attachment changes should be absent. API tests cover direct viewer write attempts returning 403.
+5. Stop and restart the API, then refresh in the app. Confirm the waking message appears and data loads once `/health` responds.
 
 The apps call `/health` with exponential retry when the API is waking. Once healthy, normal mutations are sent only once to avoid duplicate transactions. Transaction lists request 30 rows at a time and use an opaque cursor for more.
 
@@ -80,4 +103,4 @@ All routes other than health and the public auth routes require either the web s
 
 ## Current limits
 
-Only the development Neon branch has the new session migration during local testing; apply migrations deliberately before a later production rollout. The current local SMTP catcher is for testing; production needs an external mail provider and HTTPS. Rate limiting is per API process and needs a shared store if the API runs on multiple instances. Mobile still needs a server-side logout call and recovery UI in a later mobile pass. Signed download URLs can still be used until their 60-second expiry after a viewer's access is revoked. Invitation delivery remains future work; registered-email sharing is currently immediate.
+Only the development Neon branch has the new session migration during local testing; apply migrations deliberately before a later production rollout. The current local SMTP catcher is for testing; production needs an external mail provider and HTTPS. Rate limiting is per API process and needs a shared store if the API runs on multiple instances. Signed download URLs can still be used until their 60-second expiry after a viewer's access is revoked. Invitation delivery remains future work; registered-email sharing is currently immediate. Mobile use on a physical device still requires a manual pass; production SMTP and deployment remain pending.
